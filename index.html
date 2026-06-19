@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>就労プロフィール管理システム（プロトタイプ）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Serif+JP:wght@500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ivory:#f4f1e8;
+  --ivory-deep:#e9e3d2;
+  --navy:#162a3d;
+  --navy-2:#1e3a52;
+  --navy-3:#274a68;
+  --gold:#b8935a;
+  --gold-light:#d9bd87;
+  --gold-dark:#8a6c3f;
+  --ink:#1b1f24;
+  --ink-soft:#4a4f57;
+  --line:#cdc4ad;
+  --good:#2f6b4f;
+  --good-bg:#e9f3ec;
+  --watch:#9a5a2a;
+  --watch-bg:#fbf0e3;
+  --danger:#a3392f;
+  --danger-bg:#fbe8e6;
+  --panel-bg:#fcfaf4;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(ellipse at 20% 0%, #20384c 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 90%, #15293a 0%, transparent 50%),
+    linear-gradient(160deg,#0e1d29 0%,#16293a 45%,#0f1f2b 100%);
+  background-attachment:fixed;
+  font-family:'Noto Sans JP',sans-serif;
+  color:var(--ink);
+}
+
+.loading-screen{
+  height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  color:var(--gold-light); gap:14px;
+}
+.spinner{
+  width:28px;height:28px;border-radius:50%;
+  border:3px solid rgba(184,147,90,.25); border-top-color:var(--gold);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ---------- Top bar ---------- */
+.topbar{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:14px 28px;
+  background:rgba(14,29,41,.55);
+  border-bottom:1px solid rgba(184,147,90,.25);
+  position:sticky; top:0; z-index:50;
+  backdrop-filter:blur(6px);
+}
+.topbar .brand{
+  display:flex; align-items:center; gap:10px;
+}
+.topbar .brand svg{width:26px;height:26px;}
+.topbar .brand .ttl{
+  font-family:'Cinzel',serif;
+  color:var(--gold-light);
+  font-size:13px;
+  letter-spacing:.2em;
+}
+.topbar .brand .ttl small{
+  display:block;
+  font-family:'Noto Sans JP',sans-serif;
+  font-size:10px;
+  letter-spacing:.05em;
+  color:#9fb4c4;
+  margin-top:2px;
+}
+.topbar .user-info{
+  display:flex; align-items:center; gap:12px;
+}
+.role-badge{
+  font-size:11px;
+  padding:4px 11px;
+  border-radius:20px;
+  font-weight:600;
+  letter-spacing:.04em;
+}
+.role-badge.admin{ background:#3c2f1f; color:var(--gold-light); border:1px solid var(--gold-dark); }
+.role-badge.seeker{ background:#1f3528; color:#9ed9b5; border:1px solid #2f6b4f; }
+.role-badge.company{ background:#1f2d3c; color:#9cc4e8; border:1px solid #2c5a85; }
+.user-name{ color:var(--ivory); font-size:13px; }
+.logout-btn{
+  background:transparent; border:1px solid rgba(184,147,90,.4); color:var(--gold-light);
+  padding:7px 14px; border-radius:4px; font-size:12px; cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.logout-btn:hover{ background:rgba(184,147,90,.12); }
+
+.main-content{
+  max-width:1280px; margin:0 auto; padding:28px 24px 80px;
+}
+
+/* ---------- Login screen ---------- */
+.login-wrap{
+  min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:24px;
+}
+.login-mark{ text-align:center; margin-bottom:36px; }
+.login-mark svg{ width:50px;height:50px; margin-bottom:14px; }
+.login-mark h1{
+  font-family:'Cinzel',serif; color:var(--gold-light); font-size:15px; letter-spacing:.35em; margin:0 0 8px;
+}
+.login-mark p{ color:#9fb4c4; font-size:12px; letter-spacing:.08em; margin:0; }
+
+.login-card{
+  background:linear-gradient(175deg,#fcfaf4,#f1ebd9);
+  border:1px solid #d8cfb4;
+  border-radius:8px;
+  padding:32px 30px;
+  width:100%; max-width:420px;
+  box-shadow:0 30px 60px -25px rgba(0,0,0,.65);
+}
+.login-card h2{
+  font-family:'Cinzel',serif; font-size:13px; letter-spacing:.16em; color:var(--navy-2);
+  margin:0 0 22px; text-align:center;
+}
+.role-select{
+  display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:22px;
+}
+.role-select button{
+  padding:14px 6px;
+  border:1.5px solid #c9bd9a;
+  background:#fffefb;
+  border-radius:6px;
+  cursor:pointer;
+  font-size:11.5px;
+  color:var(--ink-soft);
+  font-family:'Noto Sans JP',sans-serif;
+  text-align:center;
+  transition:all .15s;
+}
+.role-select button .ic{ font-size:20px; display:block; margin-bottom:6px; }
+.role-select button.active{
+  border-color:var(--gold-dark);
+  background:#f3ecd8;
+  color:var(--navy-2);
+  font-weight:600;
+}
+.login-card .field{ margin-bottom:14px; }
+.login-card label{ display:block; font-size:11.5px; color:var(--ink-soft); margin-bottom:5px; }
+.login-card select, .login-card input{
+  width:100%; padding:9px 10px; border:1px solid #c9bd9a; background:#fffefb;
+  font-size:13.5px; border-radius:4px; font-family:'Noto Sans JP',sans-serif;
+}
+.login-btn{
+  width:100%; margin-top:10px; padding:13px 0;
+  background:linear-gradient(180deg,var(--navy-2),var(--navy) 70%);
+  color:var(--gold-light); border:1px solid #0c1b27;
+  font-family:'Cinzel',serif; font-size:12.5px; letter-spacing:.18em;
+  cursor:pointer; border-radius:4px;
+}
+.login-btn:hover{ filter:brightness(1.1); }
+.login-note{
+  margin-top:16px; font-size:10.5px; color:#9c9484; line-height:1.7; text-align:center;
+}
+.demo-hint{
+  margin-top:18px; padding:10px 12px; background:rgba(184,147,90,.08);
+  border-left:3px solid var(--gold-dark); border-radius:0 4px 4px 0;
+  font-size:10.5px; color:#7a7261; line-height:1.6;
+}
+
+/* ---------- Toolbar / search ---------- */
+.toolbar{
+  display:flex; align-items:center; gap:12px; margin-bottom:20px; flex-wrap:wrap;
+}
+.search-box{
+  flex:1; min-width:220px; position:relative;
+}
+.search-box input{
+  width:100%; padding:10px 14px 10px 36px; border-radius:6px;
+  border:1px solid rgba(184,147,90,.3); background:rgba(255,255,255,.06);
+  color:var(--ivory); font-size:13.5px; font-family:'Noto Sans JP',sans-serif;
+}
+.search-box input::placeholder{ color:#7e93a3; }
+.search-box .ic{
+  position:absolute; left:11px; top:50%; transform:translateY(-50%);
+  color:#7e93a3; font-size:15px;
+}
+.btn{
+  padding:10px 18px; border-radius:6px; font-size:13px; cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif; border:1px solid rgba(184,147,90,.4);
+  background:transparent; color:var(--gold-light); white-space:nowrap;
+}
+.btn:hover{ background:rgba(184,147,90,.12); }
+.btn.primary{
+  background:linear-gradient(180deg,var(--navy-2),var(--navy) 70%);
+  border-color:#0c1b27;
+}
+.btn.primary:hover{ filter:brightness(1.15); }
+.btn.danger{ border-color:rgba(163,57,47,.5); color:#e8a59c; }
+.btn.danger:hover{ background:rgba(163,57,47,.15); }
+.btn:disabled{ opacity:.4; cursor:not-allowed; }
+.btn:disabled:hover{ background:transparent; }
+
+/* ---------- Stat cards ---------- */
+.stats-row{
+  display:grid; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); gap:14px; margin-bottom:24px;
+}
+.stat-card{
+  background:rgba(255,255,255,.04); border:1px solid rgba(184,147,90,.2);
+  border-radius:8px; padding:16px 18px;
+}
+.stat-card .lbl{ font-size:11px; color:#9fb4c4; letter-spacing:.04em; margin-bottom:6px; }
+.stat-card .val{ font-size:26px; font-weight:600; color:var(--ivory); font-family:'Cormorant Garamond',serif; }
+
+/* ---------- Profile table ---------- */
+.profile-table-wrap{
+  background:var(--panel-bg); border-radius:8px; border:1px solid #d8cfb4; overflow:hidden;
+  box-shadow:0 20px 40px -20px rgba(0,0,0,.5);
+}
+table.profile-table{ width:100%; border-collapse:collapse; font-size:13px; }
+table.profile-table thead th{
+  text-align:left; padding:11px 14px; background:var(--ivory-deep);
+  font-size:11px; color:var(--ink-soft); letter-spacing:.04em; border-bottom:1px solid var(--line);
+  font-weight:600;
+}
+table.profile-table tbody td{
+  padding:11px 14px; border-bottom:1px solid var(--line); color:var(--ink); vertical-align:middle;
+}
+table.profile-table tbody tr:last-child td{ border-bottom:none; }
+table.profile-table tbody tr:hover{ background:#f7f2e2; }
+.avatar-cell{ display:flex; align-items:center; gap:10px; }
+.avatar-circ{
+  width:34px;height:34px;border-radius:50%; background:var(--navy-2); color:var(--gold-light);
+  display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600;
+  flex-shrink:0; overflow:hidden;
+}
+.avatar-circ img{ width:100%; height:100%; object-fit:cover; }
+.tag{
+  display:inline-block; padding:3px 9px; border-radius:12px; font-size:11px; font-weight:600;
+}
+.tag.consent-all{ background:var(--good-bg); color:var(--good); }
+.tag.consent-specific{ background:var(--watch-bg); color:var(--watch); }
+.tag.consent-none{ background:#eee; color:#888; }
+.row-actions{ display:flex; gap:6px; }
+.row-actions button{
+  padding:5px 10px; font-size:11.5px; border-radius:4px; cursor:pointer;
+  border:1px solid var(--line); background:#fffefb; color:var(--ink-soft);
+}
+.row-actions button:hover{ background:#f0e9d4; }
+.row-actions button.danger{ color:var(--danger); border-color:#e0b3ad; }
+.empty-state{
+  text-align:center; padding:60px 20px; color:#9c9484; font-size:13px; line-height:1.8;
+}
+
+/* ---------- Modal (form panel) ---------- */
+.modal-backdrop{
+  position:fixed; inset:0; background:rgba(10,18,25,.7); z-index:200;
+  display:flex; align-items:flex-start; justify-content:center; padding:40px 16px;
+  overflow-y:auto;
+}
+.modal-box{
+  background:var(--panel-bg); border-radius:8px; border:1px solid #d8cfb4;
+  max-width:760px; width:100%; box-shadow:0 40px 80px -20px rgba(0,0,0,.6);
+}
+.modal-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:18px 24px; border-bottom:1px solid var(--line);
+}
+.modal-head h2{
+  font-family:'Cinzel',serif; font-size:14px; color:var(--navy-2); margin:0; letter-spacing:.1em;
+}
+.modal-head .x-btn{
+  background:none; border:none; cursor:pointer; font-size:20px; color:var(--ink-soft); line-height:1;
+}
+.modal-body{ padding:22px 24px; max-height:70vh; overflow-y:auto; }
+.modal-foot{
+  display:flex; justify-content:flex-end; gap:10px; padding:16px 24px; border-top:1px solid var(--line);
+}
+
+.section-label{
+  font-size:11px; font-weight:700; color:var(--navy-2); letter-spacing:.06em;
+  margin:18px 0 10px; padding-bottom:4px; border-bottom:1px solid var(--line);
+}
+.section-label:first-child{ margin-top:0; }
+.field{ margin-bottom:13px; }
+.field label{ display:block; font-size:11.5px; color:var(--ink-soft); margin-bottom:4px; font-weight:500; }
+.field label .req{ color:var(--danger); }
+.field input, .field select, .field textarea{
+  width:100%; padding:8px 10px; border:1px solid #c9bd9a; background:#fffefb;
+  font-family:'Noto Sans JP',sans-serif; font-size:13.5px; color:var(--ink); border-radius:3px;
+  outline:none; resize:vertical;
+}
+.field textarea{ min-height:64px; line-height:1.5; }
+.field input:focus, .field select:focus, .field textarea:focus{
+  border-color:var(--gold-dark); box-shadow:0 0 0 3px rgba(184,147,90,.15);
+}
+.row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* ---------- Consent settings ---------- */
+.consent-option{
+  border:1.5px solid var(--line); border-radius:6px; padding:12px 14px; margin-bottom:8px; cursor:pointer;
+}
+.consent-option.selected{ border-color:var(--gold-dark); background:#f3ecd8; }
+.consent-option .opt-head{ display:flex; align-items:center; gap:8px; font-weight:600; font-size:13px; color:var(--navy-2); }
+.consent-option .opt-desc{ font-size:11.5px; color:var(--ink-soft); margin-top:4px; margin-left:24px; }
+.company-checklist{
+  margin-top:10px; padding-left:24px; display:none;
+}
+.company-checklist.show{ display:block; }
+.company-checklist label{
+  display:flex; align-items:center; gap:8px; padding:6px 0; font-size:12.5px; color:var(--ink); cursor:pointer;
+}
+
+/* ---------- Detail / view card ---------- */
+.detail-card{
+  background:linear-gradient(160deg,#13283a 0%, #1c3a52 45%, #102230 100%);
+  border-radius:10px; padding:20px 22px; color:var(--ivory);
+  border:1px solid rgba(184,147,90,.3);
+  margin-bottom:16px;
+}
+.detail-head{ display:flex; gap:16px; align-items:flex-start; padding-bottom:14px; border-bottom:1px solid rgba(184,147,90,.3); }
+.detail-photo{
+  width:64px;height:78px; border-radius:4px; border:1.5px solid var(--gold); overflow:hidden;
+  background:#1d3346; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:var(--gold-light); font-size:11px;
+}
+.detail-photo img{ width:100%; height:100%; object-fit:cover; }
+.detail-name{ font-family:'Noto Serif JP',serif; font-weight:700; font-size:20px; }
+.detail-meta{ font-size:11.5px; color:#9fb4c4; margin-top:4px; }
+.detail-care{
+  margin:14px 0; background:rgba(247,233,201,.1); border:1px solid rgba(217,189,135,.4);
+  border-radius:6px; padding:12px 14px; font-size:13px; line-height:1.7; white-space:pre-wrap;
+}
+.detail-care .lbl{ font-family:'Cinzel',serif; font-size:10px; letter-spacing:.1em; color:var(--gold-light); margin-bottom:6px; }
+.detail-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; margin-top:10px; }
+.detail-grid .k{ font-size:10px; color:#7e93a3; letter-spacing:.06em; margin-bottom:3px; }
+.detail-grid .v{ font-size:13px; line-height:1.6; white-space:pre-wrap; }
+
+.audit-list{ font-size:12px; color:var(--ink-soft); }
+.audit-item{ padding:8px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:10px; }
+.audit-item:last-child{ border-bottom:none; }
+.audit-item .actor{ font-weight:600; color:var(--navy-2); }
+.audit-item .when{ font-family:'JetBrains Mono',monospace; font-size:10.5px; color:#9c9484; white-space:nowrap; }
+
+.tabs-nav{ display:flex; gap:4px; margin-bottom:16px; border-bottom:1px solid rgba(184,147,90,.25); }
+.tabs-nav button{
+  padding:9px 16px; background:transparent; border:none; color:#9fb4c4; cursor:pointer;
+  font-size:12.5px; font-family:'Noto Sans JP',sans-serif; border-bottom:2px solid transparent;
+}
+.tabs-nav button.active{ color:var(--gold-light); border-bottom-color:var(--gold-dark); font-weight:600; }
+.tab-content{ display:none; }
+.tab-content.active{ display:block; }
+
+.note-block{
+  margin-top:18px; background:rgba(255,255,255,.04); border-left:3px solid var(--gold);
+  border-radius:0 4px 4px 0; padding:12px 16px; font-size:11px; color:#9fb4c4; line-height:1.7;
+}
+
+@media (max-width:760px){
+  .row2{ grid-template-columns:1fr; }
+  .role-select{ grid-template-columns:1fr; }
+  table.profile-table{ font-size:12px; }
+  .topbar{ flex-direction:column; gap:10px; align-items:flex-start; }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="loading-screen" class="loading-screen">
+    <div class="spinner"></div>
+    <p>読み込み中...</p>
+  </div>
+</div>
+<script>
+/*
+ * data.js — データ層（localStorage版）
+ *
+ * =====================================================================
+ * 【Supabase移行メモ】
+ *
+ * このファイルだけ差し替えれば app.js は一切変更不要な設計になっています。
+ * 移行時は以下の手順で進めてください。
+ *
+ *  1. Supabaseでプロジェクトを作成し、下記テーブルをSQLで作成する
+ *     → migration_supabase.sql を参照
+ *
+ *  2. npm install @supabase/supabase-js をインストール
+ *
+ *  3. このファイルの getList / setList を以下に置き換える:
+ *
+ *     const { createClient } = require('@supabase/supabase-js');
+ *     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+ *
+ *     // getList('profiles') の代わりに:
+ *     const { data } = await supabase.from('profiles').select('*');
+ *
+ *     // setList('profiles', list) の代わりに:
+ *     await supabase.from('profiles').upsert(list);
+ *
+ *  4. 認証はSupabase Authに差し替え:
+ *     handleLogin() 内の App.currentUser 設定を
+ *     supabase.auth.signInWithPassword({ email, password }) に変更
+ *
+ *  5. アクセス制御(RLS)をSupabaseダッシュボードで設定する
+ *     → 求職者は自分のデータのみ編集可
+ *     → 企業は consents テーブルで許可されたプロフィールのみ閲覧可
+ *     → これによりJavaScript側のロール制御は補助的なものになる
+ *
+ *  6. 写真はSupabase Storageにアップロードし、URLだけDBに保存する
+ *     → 現状はBase64をそのまま保存しているので容量に注意
+ *
+ * =====================================================================
+ * 【バックアップについて】
+ *
+ * localStorageのデータはブラウザのキャッシュ削除で消えます。
+ * 定期的に「バックアップ」ボタンでJSONを保存してください。
+ * Supabase移行時はそのJSONをそのままINSERTできます。
+ *
+ * =====================================================================
+ * 【テーブル設計】
+ *
+ *  profiles  : プロフィール本体
+ *  companies : 企業情報
+ *  consents  : 公開同意（求職者が企業ごとに設定）
+ *  audit_logs: 変更・閲覧履歴（誰がいつ何をしたか）
+ *
+ * =====================================================================
+ */
+
+const DB = (function () {
+  const PREFIX = 'epdb_'; // 他サービスのlocalStorageと衝突しないためのprefix
+
+  function getList(key) {
+    try {
+      const raw = localStorage.getItem(PREFIX + key);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      console.error('read error:', key, e);
+      return [];
+    }
+  }
+
+  function setList(key, list) {
+    try {
+      localStorage.setItem(PREFIX + key, JSON.stringify(list));
+    } catch (e) {
+      console.error('write error:', key, e);
+      alert('データの保存に失敗しました。\nブラウザのストレージ容量が上限に達している可能性があります。\n（写真を多数登録した場合に起きやすいです）');
+    }
+  }
+
+  function uid(prefix) {
+    return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+
+  function nowISO() {
+    return new Date().toISOString();
+  }
+
+  return {
+    uid,
+    nowISO,
+
+    // ----------------------------------------------------------------
+    // profiles
+    // 移行時: supabase.from('profiles').select('*') に置き換え
+    // ----------------------------------------------------------------
+    async listProfiles() {
+      return getList('profiles');
+    },
+    async getProfile(id) {
+      return getList('profiles').find(p => p.id === id) || null;
+    },
+    async upsertProfile(profile, actor) {
+      const list = getList('profiles');
+      const idx = list.findIndex(p => p.id === profile.id);
+      const isNew = idx === -1;
+      profile.updated_at = nowISO();
+      profile.updated_by = actor ? actor.name : '不明';
+      if (isNew) {
+        profile.id = profile.id || uid('prof');
+        profile.created_at = nowISO();
+        list.push(profile);
+      } else {
+        list[idx] = { ...list[idx], ...profile };
+      }
+      setList('profiles', list);
+      await DB.addAudit(profile.id, actor, isNew ? 'create' : 'edit', isNew ? '新規登録' : '情報を更新');
+      return profile;
+    },
+    async deleteProfile(id, actor) {
+      setList('profiles', getList('profiles').filter(p => p.id !== id));
+      await DB.addAudit(id, actor, 'delete', 'プロフィールを削除');
+      setList('consents', getList('consents').filter(c => c.profile_id !== id));
+    },
+
+    // ----------------------------------------------------------------
+    // consents
+    // 移行時: supabase.from('consents').select('*').eq('profile_id', id)
+    // ----------------------------------------------------------------
+    async getConsent(profileId) {
+      return getList('consents').find(c => c.profile_id === profileId)
+        || { profile_id: profileId, scope: 'none', company_ids: [] };
+    },
+    async listAllConsents() {
+      return getList('consents');
+    },
+    async setConsent(profileId, scope, companyIds, actor) {
+      const list = getList('consents');
+      const idx = list.findIndex(c => c.profile_id === profileId);
+      const record = { profile_id: profileId, scope, company_ids: companyIds || [], updated_at: nowISO() };
+      if (idx === -1) list.push(record); else list[idx] = record;
+      setList('consents', list);
+      await DB.addAudit(profileId, actor, 'consent_change', `公開設定を変更（${scope}）`);
+    },
+
+    // ----------------------------------------------------------------
+    // companies
+    // 移行時: supabase.from('companies').select('*')
+    // ----------------------------------------------------------------
+    async listCompanies() {
+      return getList('companies');
+    },
+    async upsertCompany(company) {
+      const list = getList('companies');
+      const idx = list.findIndex(c => c.id === company.id);
+      if (idx === -1) { company.id = company.id || uid('comp'); list.push(company); }
+      else { list[idx] = { ...list[idx], ...company }; }
+      setList('companies', list);
+      return company;
+    },
+
+    // ----------------------------------------------------------------
+    // audit_logs
+    // 移行時: supabase.from('audit_logs').insert({...})
+    // ----------------------------------------------------------------
+    async addAudit(profileId, actor, action, detail) {
+      const list = getList('audit_logs');
+      list.push({
+        id: uid('log'),
+        profile_id: profileId,
+        actor_id: actor ? actor.id : 'system',
+        actor_name: actor ? actor.name : 'システム',
+        actor_role: actor ? actor.role : 'system',
+        action,
+        detail,
+        created_at: nowISO(),
+      });
+      setList('audit_logs', list.slice(-500)); // 直近500件のみ保持
+    },
+    async listAudit(profileId) {
+      return getList('audit_logs')
+        .filter(l => l.profile_id === profileId)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async listAllAudit() {
+      return getList('audit_logs')
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+
+    // ----------------------------------------------------------------
+    // バックアップ・復元
+    // 移行時: バックアップJSONをそのままSupabaseにINSERTできる
+    //   await supabase.from('profiles').insert(payload.profiles)
+    //   await supabase.from('companies').insert(payload.companies)
+    //   ...
+    // ----------------------------------------------------------------
+    async restoreAll(payload) {
+      if (payload.profiles)   setList('profiles',   payload.profiles);
+      if (payload.companies)  setList('companies',  payload.companies);
+      if (payload.consents)   setList('consents',   payload.consents);
+      if (payload.audit_logs) setList('audit_logs', payload.audit_logs.slice(-500));
+    },
+
+    // ----------------------------------------------------------------
+    // 初回起動時のサンプルデータ投入
+    // 移行時: Supabaseダッシュボードから手動でINSERT、またはseed.sqlで投入
+    // ----------------------------------------------------------------
+    async seedIfEmpty() {
+      if (getList('profiles').length > 0) return;
+
+      const s = [
+        {
+          id: uid('prof'), name: '山田 太郎', name_kana: 'やまだ たろう', photo: '',
+          disability_type: '精神障害', disability_grade: '精神3級',
+          trait: '聴覚に過敏さがあり、雑音の多い環境では集中が途切れやすいです。',
+          care: '指示は口頭だけでなく文書でも頂けると助かります。週1回の体調確認の面談をお願いしたいです。',
+          strength: 'データ入力など反復作業の正確さには自信があります。ルールが明確な業務は得意です。',
+          weakness: '急な予定変更が苦手です。複数の指示を同時に受けると混乱しやすいです。',
+          history: '2022.04-2024.03　〇〇株式会社　軽作業スタッフ（梱包・検品業務）',
+          contact: '090-xxxx-xxxx', support_org: '〇〇就労支援センター 佐藤',
+          created_at: nowISO(), updated_at: nowISO(), updated_by: 'システム',
+        },
+        {
+          id: uid('prof'), name: '佐藤 花子', name_kana: 'さとう はなこ', photo: '',
+          disability_type: '身体障害', disability_grade: '身体4級',
+          trait: '車椅子を使用しています。長時間の立ち仕事は困難です。',
+          care: 'デスク周りのバリアフリー環境（段差なし、車椅子対応トイレ）をお願いします。',
+          strength: 'Excelでのデータ集計・分析業務の経験が豊富です。丁寧な顧客対応も得意です。',
+          weakness: '移動を伴う業務は難しいです。',
+          history: '2019.04-2023.03　△△商事　経理事務',
+          contact: 'hanako@example.com', support_org: '',
+          created_at: nowISO(), updated_at: nowISO(), updated_by: 'システム',
+        },
+      ];
+      const co = [
+        { id: uid('comp'), user_id: 'demo_company_1', company_name: '株式会社グリーンフィールド', industry: '製造業', contact_person: '採用担当 田中', approved: true },
+        { id: uid('comp'), user_id: 'demo_company_2', company_name: 'ブルースカイ商事', industry: '小売業', contact_person: '人事部 鈴木', approved: true },
+      ];
+      setList('profiles', s);
+      setList('companies', co);
+      setList('consents', [
+        { profile_id: s[0].id, scope: 'all',      company_ids: [],         updated_at: nowISO() },
+        { profile_id: s[1].id, scope: 'specific', company_ids: [co[0].id], updated_at: nowISO() },
+      ]);
+    },
+  };
+})();
+
+</script>
+<script>
+/* app.js — UI ロジック本体 */
+
+const App = {
+  currentUser: null,
+  selectedRole: 'admin',
+  companies: [],
+  searchTerm: '',
+  editingPhotoData: null,
+};
+
+const CREST_SVG = `<svg viewBox="0 0 100 100"><polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill="none" stroke="#b8935a" stroke-width="2.5"/><polygon points="50,18 78,34 78,66 50,82 22,66 22,34" fill="none" stroke="#d9bd87" stroke-width="1.2"/><path d="M38 50 L46 58 L64 40" fill="none" stroke="#d9bd87" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function esc(s) {
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function initials(name) {
+  if (!name) return '?';
+  return name.trim().slice(0, 1);
+}
+
+async function boot() {
+  try {
+    await DB.seedIfEmpty();
+    App.companies = await DB.listCompanies();
+    renderLogin();
+  } catch (e) {
+    console.error('boot error:', e);
+    document.getElementById('app').innerHTML = `
+      <div class="login-wrap">
+        <div class="login-card" style="text-align:center;">
+          <h2 style="color:#a3392f;">読み込みに失敗しました</h2>
+          <p style="font-size:13px;color:var(--ink-soft);line-height:1.8;">
+            お使いのブラウザでデータの保存機能（localStorage）が無効になっている可能性があります。<br><br>
+            シークレット/プライベートモードを解除するか、別のブラウザでお試しください。
+          </p>
+        </div>
+      </div>
+    `;
+  }
+}
+
+/* ============ LOGIN ============ */
+
+function renderLogin() {
+  const app = document.getElementById('app');
+  app.innerHTML = `
+    <div class="login-wrap">
+      <div class="login-mark">
+        ${CREST_SVG.replace('<svg', '<svg width="50" height="50"')}
+        <h1>EMPLOYMENT PROFILE DB</h1>
+        <p>就労プロフィール管理システム（プロトタイプ）</p>
+      </div>
+      <div class="login-card">
+        <h2>ログイン</h2>
+        <div class="role-select" id="role-select">
+          <button data-role="admin" class="active"><span class="ic">🗂</span>運営</button>
+          <button data-role="seeker"><span class="ic">🧑</span>求職者</button>
+          <button data-role="company"><span class="ic">🏢</span>企業</button>
+        </div>
+        <div id="role-fields"></div>
+        <button class="login-btn" id="login-btn">ログイン</button>
+        <p class="login-note">これはプロトタイプです。実際のパスワード認証は行われません。</p>
+        <div class="demo-hint">
+          デモ用ヒント：求職者でログインする際は、一覧から既存のプロフィールを選ぶか、新規IDで新しいプロフィールを作成できます。企業は「グリーンフィールド」または「ブルースカイ商事」を選ぶと、同意済みのプロフィールが見られます。
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('#role-select button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#role-select button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      App.selectedRole = btn.dataset.role;
+      renderRoleFields();
+    });
+  });
+
+  renderRoleFields();
+  document.getElementById('login-btn').addEventListener('click', handleLogin);
+}
+
+async function renderRoleFields() {
+  const wrap = document.getElementById('role-fields');
+  if (App.selectedRole === 'admin') {
+    wrap.innerHTML = `
+      <div class="field">
+        <label>運営担当者名</label>
+        <input type="text" id="login-name" placeholder="例：運営 鈴木" value="運営担当者">
+      </div>
+    `;
+  } else if (App.selectedRole === 'seeker') {
+    const profiles = await DB.listProfiles();
+    const options = profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+    wrap.innerHTML = `
+      <div class="field">
+        <label>あなたのプロフィールを選択（または新規作成）</label>
+        <select id="login-profile-select">
+          <option value="__new__">＋ 新規プロフィールを作成</option>
+          ${options}
+        </select>
+      </div>
+    `;
+  } else {
+    const options = App.companies.map(c => `<option value="${esc(c.id)}">${esc(c.company_name)}</option>`).join('');
+    wrap.innerHTML = `
+      <div class="field">
+        <label>企業を選択</label>
+        <select id="login-company-select">${options}</select>
+      </div>
+      <div class="field">
+        <label>担当者名</label>
+        <input type="text" id="login-name" placeholder="例：採用担当 田中">
+      </div>
+    `;
+  }
+}
+
+async function handleLogin() {
+  const role = App.selectedRole;
+  if (role === 'admin') {
+    const name = document.getElementById('login-name').value.trim() || '運営担当者';
+    App.currentUser = { id: 'admin_1', role: 'admin', name };
+    renderAdminView();
+  } else if (role === 'seeker') {
+    const sel = document.getElementById('login-profile-select').value;
+    if (sel === '__new__') {
+      App.currentUser = { id: DB.uid('seeker'), role: 'seeker', name: '（未登録）', profileId: null };
+    } else {
+      const profile = await DB.getProfile(sel);
+      App.currentUser = { id: 'seeker_' + sel, role: 'seeker', name: profile.name, profileId: sel };
+    }
+    renderSeekerView();
+  } else {
+    const companyId = document.getElementById('login-company-select').value;
+    const company = App.companies.find(c => c.id === companyId);
+    const name = document.getElementById('login-name').value.trim() || '採用担当者';
+    App.currentUser = { id: 'company_' + companyId, role: 'company', name, companyId, companyName: company.company_name };
+    renderCompanyView();
+  }
+}
+
+function renderTopbar(roleLabel, roleClass) {
+  return `
+    <div class="topbar">
+      <div class="brand">
+        ${CREST_SVG.replace('<svg', '<svg width="26" height="26"')}
+        <div class="ttl">EMPLOYMENT PROFILE DB<small>就労プロフィール管理システム</small></div>
+      </div>
+      <div class="user-info">
+        <span class="role-badge ${roleClass}">${roleLabel}</span>
+        <span class="user-name">${esc(App.currentUser.name)}</span>
+        <button class="logout-btn" id="logout-btn">ログアウト</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindLogout() {
+  document.getElementById('logout-btn').addEventListener('click', () => {
+    App.currentUser = null;
+    renderLogin();
+  });
+}
+
+/* ============ ADMIN VIEW ============ */
+
+async function renderAdminView() {
+  const app = document.getElementById('app');
+  const profiles = await DB.listProfiles();
+  const consents = {};
+  for (const p of profiles) consents[p.id] = await DB.getConsent(p.id);
+
+  app.innerHTML = `
+    ${renderTopbar('運営', 'admin')}
+    <div class="main-content">
+      <div class="stats-row">
+        <div class="stat-card"><div class="lbl">登録プロフィール数</div><div class="val">${profiles.length}</div></div>
+        <div class="stat-card"><div class="lbl">全企業公開</div><div class="val">${Object.values(consents).filter(c => c.scope === 'all').length}</div></div>
+        <div class="stat-card"><div class="lbl">個別公開</div><div class="val">${Object.values(consents).filter(c => c.scope === 'specific').length}</div></div>
+        <div class="stat-card"><div class="lbl">登録企業数</div><div class="val">${App.companies.length}</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="ic">⌕</span>
+          <input type="text" id="search-input" placeholder="氏名・障害種別・支援機関で検索...">
+        </div>
+        <button class="btn primary" id="add-profile-btn">＋ 新規プロフィール</button>
+        <button class="btn" id="export-csv-btn">CSVエクスポート</button>
+        <button class="btn" id="view-audit-btn">変更履歴</button>
+        <button class="btn" id="backup-btn" title="全データをJSONファイルに保存">バックアップ</button>
+        <button class="btn" id="restore-btn" title="バックアップJSONからデータを復元">復元</button>
+        <input type="file" id="restore-file-input" accept=".json" style="display:none;">
+      </div>
+
+      <div class="profile-table-wrap">
+        <table class="profile-table">
+          <thead>
+            <tr>
+              <th>氏名</th><th>障害種別</th><th>得意なこと（要約）</th><th>公開設定</th><th>最終更新</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="profile-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  bindLogout();
+
+  function renderRows() {
+    const tbody = document.getElementById('profile-tbody');
+    const term = App.searchTerm.toLowerCase();
+    const filtered = profiles.filter(p =>
+      !term || p.name.toLowerCase().includes(term) || (p.disability_type || '').toLowerCase().includes(term) || (p.support_org || '').toLowerCase().includes(term)
+    );
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">該当するプロフィールがありません</div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filtered.map(p => {
+      const c = consents[p.id];
+      const tagClass = c.scope === 'all' ? 'consent-all' : c.scope === 'specific' ? 'consent-specific' : 'consent-none';
+      const tagLabel = c.scope === 'all' ? '全企業に公開' : c.scope === 'specific' ? `個別公開（${c.company_ids.length}社）` : '非公開';
+      return `
+        <tr>
+          <td>
+            <div class="avatar-cell">
+              <div class="avatar-circ">${p.photo ? `<img src="${p.photo}">` : initials(p.name)}</div>
+              <span>${esc(p.name)}</span>
+            </div>
+          </td>
+          <td>${esc(p.disability_type) || '—'}</td>
+          <td>${esc((p.strength || '').slice(0, 28))}${(p.strength || '').length > 28 ? '…' : ''}</td>
+          <td><span class="tag ${tagClass}">${tagLabel}</span></td>
+          <td style="font-size:11.5px;color:#8a8270;">${fmtDate(p.updated_at)}</td>
+          <td>
+            <div class="row-actions">
+              <button data-act="view" data-id="${p.id}">表示</button>
+              <button data-act="edit" data-id="${p.id}">編集</button>
+              <button data-act="delete" data-id="${p.id}" class="danger">削除</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    tbody.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.id;
+        const act = btn.dataset.act;
+        if (act === 'view') openDetailModal(id, 'admin');
+        if (act === 'edit') openEditModal(id, 'admin');
+        if (act === 'delete') confirmDelete(id, renderAdminView);
+      });
+    });
+  }
+
+  renderRows();
+
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    App.searchTerm = e.target.value;
+    renderRows();
+  });
+  document.getElementById('add-profile-btn').addEventListener('click', () => openEditModal(null, 'admin'));
+  document.getElementById('export-csv-btn').addEventListener('click', () => exportCSV(profiles, consents));
+  document.getElementById('view-audit-btn').addEventListener('click', () => openAllAuditModal());
+  document.getElementById('backup-btn').addEventListener('click', backupAllData);
+  document.getElementById('restore-btn').addEventListener('click', () => document.getElementById('restore-file-input').click());
+  document.getElementById('restore-file-input').addEventListener('change', (e) => restoreAllData(e, renderAdminView));
+}
+
+function confirmDelete(id, refreshFn) {
+  if (confirm('このプロフィールを削除しますか？この操作は取り消せません。')) {
+    DB.deleteProfile(id, App.currentUser).then(refreshFn);
+  }
+}
+
+function exportCSV(profiles, consents) {
+  const headers = ['氏名', 'ふりがな', '障害種別', '手帳等級', '特性説明', '配慮事項', '強み', '苦手なこと', '職歴', '連絡先', '支援機関', '公開設定', '最終更新'];
+  const rows = profiles.map(p => {
+    const c = consents[p.id];
+    const scopeLabel = c.scope === 'all' ? '全企業' : c.scope === 'specific' ? '個別企業' : '非公開';
+    return [p.name, p.name_kana, p.disability_type, p.disability_grade, p.trait, p.care, p.strength, p.weakness, (p.history || '').replace(/\n/g, ' / '), p.contact, p.support_org, scopeLabel, fmtDate(p.updated_at)];
+  });
+  const csvLines = [headers, ...rows].map(row =>
+    row.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(',')
+  );
+  const csv = '\uFEFF' + csvLines.join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `就労プロフィール一覧_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ============ BACKUP / RESTORE ============ */
+
+async function backupAllData() {
+  const profiles   = await DB.listProfiles();
+  const consents   = await DB.listAllConsents();
+  const companies  = await DB.listCompanies();
+  const audit_logs = await DB.listAllAudit();
+
+  const payload = {
+    _version: 1,
+    _exported_at: new Date().toISOString(),
+    _note: 'このファイルは就労プロフィール管理システムのバックアップです。復元ボタンで読み込めます。',
+    profiles,
+    consents,
+    companies,
+    audit_logs,
+  };
+
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `epdb_backup_${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function restoreAllData(event, refreshFn) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (e) => {
+    try {
+      const payload = JSON.parse(e.target.result);
+
+      // バージョンチェック
+      if (!payload._version || !payload.profiles) {
+        alert('このファイルはバックアップ形式ではありません。');
+        return;
+      }
+
+      const count = payload.profiles.length;
+      const ok = confirm(
+        `バックアップを復元します。\n\n` +
+        `・プロフィール: ${count}件\n` +
+        `・企業: ${(payload.companies || []).length}件\n` +
+        `・バックアップ日時: ${payload._exported_at ? payload._exported_at.slice(0, 16).replace('T', ' ') : '不明'}\n\n` +
+        `現在のデータはすべて上書きされます。よろしいですか？`
+      );
+      if (!ok) return;
+
+      await DB.restoreAll(payload);
+      App.companies = await DB.listCompanies();
+      alert('復元が完了しました。');
+      refreshFn();
+    } catch (err) {
+      alert('ファイルの読み込みに失敗しました。正しいバックアップファイルか確認してください。\n\n' + err.message);
+    }
+    // 同じファイルを再度選べるようにリセット
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+async function renderSeekerView() {
+  const app = document.getElementById('app');
+  const profile = App.currentUser.profileId ? await DB.getProfile(App.currentUser.profileId) : null;
+  const consent = profile ? await DB.getConsent(profile.id) : { scope: 'none', company_ids: [] };
+
+  app.innerHTML = `
+    ${renderTopbar('求職者', 'seeker')}
+    <div class="main-content" style="max-width:760px;">
+      ${profile ? `
+        <div class="toolbar">
+          <h2 style="color:var(--ivory);font-family:'Noto Serif JP',serif;font-size:18px;margin:0;flex:1;">あなたのプロフィール</h2>
+          <button class="btn primary" id="edit-my-profile">プロフィールを編集</button>
+        </div>
+        <div id="my-detail"></div>
+
+        <div class="section-label" style="color:var(--gold-light);border-color:rgba(184,147,90,.3);margin-top:24px;">公開設定（合理的配慮の申請に関わる重要な設定です）</div>
+        <div id="consent-panel"></div>
+      ` : `
+        <div class="empty-state" style="color:#9fb4c4;">
+          プロフィールがまだ登録されていません。<br><br>
+          <button class="btn primary" id="create-my-profile">プロフィールを新規作成する</button>
+        </div>
+      `}
+    </div>
+  `;
+  bindLogout();
+
+  if (!profile) {
+    document.getElementById('create-my-profile').addEventListener('click', () => openEditModal(null, 'seeker'));
+    return;
+  }
+
+  renderMyDetail(profile);
+  renderConsentPanel(profile, consent);
+
+  document.getElementById('edit-my-profile').addEventListener('click', () => openEditModal(profile.id, 'seeker'));
+}
+
+function renderMyDetail(p) {
+  document.getElementById('my-detail').innerHTML = renderDetailCardHTML(p);
+}
+
+function renderConsentPanel(profile, consent) {
+  const wrap = document.getElementById('consent-panel');
+  wrap.innerHTML = `
+    <div class="consent-option ${consent.scope === 'all' ? 'selected' : ''}" data-scope="all">
+      <div class="opt-head"><input type="radio" name="scope" ${consent.scope === 'all' ? 'checked' : ''}> すべての登録企業に公開する</div>
+      <div class="opt-desc">運営に登録されている全企業があなたのプロフィールを閲覧できます。</div>
+    </div>
+    <div class="consent-option ${consent.scope === 'specific' ? 'selected' : ''}" data-scope="specific">
+      <div class="opt-head"><input type="radio" name="scope" ${consent.scope === 'specific' ? 'checked' : ''}> 特定の企業のみに公開する</div>
+      <div class="opt-desc">選んだ企業のみがあなたのプロフィールを閲覧できます。</div>
+      <div class="company-checklist ${consent.scope === 'specific' ? 'show' : ''}" id="company-checklist">
+        ${App.companies.map(c => `
+          <label><input type="checkbox" value="${c.id}" ${consent.company_ids.includes(c.id) ? 'checked' : ''}> ${esc(c.company_name)}（${esc(c.industry)}）</label>
+        `).join('')}
+      </div>
+    </div>
+    <div class="consent-option ${consent.scope === 'none' ? 'selected' : ''}" data-scope="none">
+      <div class="opt-head"><input type="radio" name="scope" ${consent.scope === 'none' ? 'checked' : ''}> 企業には公開しない（運営にのみ預ける）</div>
+      <div class="opt-desc">運営担当者のみが閲覧できます。企業には一切共有されません。</div>
+    </div>
+    <button class="btn primary" id="save-consent-btn" style="margin-top:12px;">公開設定を保存</button>
+  `;
+
+  wrap.querySelectorAll('.consent-option').forEach(opt => {
+    opt.addEventListener('click', (e) => {
+      if (e.target.type === 'checkbox') return;
+      wrap.querySelectorAll('.consent-option').forEach(o => o.classList.remove('selected'));
+      opt.classList.add('selected');
+      wrap.querySelectorAll('input[name=scope]').forEach(r => r.checked = false);
+      opt.querySelector('input[name=scope]').checked = true;
+      document.getElementById('company-checklist').classList.toggle('show', opt.dataset.scope === 'specific');
+    });
+  });
+
+  document.getElementById('save-consent-btn').addEventListener('click', async () => {
+    const scope = wrap.querySelector('.consent-option.selected').dataset.scope;
+    const companyIds = scope === 'specific'
+      ? Array.from(wrap.querySelectorAll('#company-checklist input:checked')).map(i => i.value)
+      : [];
+    await DB.setConsent(profile.id, scope, companyIds, App.currentUser);
+    alert('公開設定を保存しました。');
+    renderSeekerView();
+  });
+}
+
+/* ============ COMPANY VIEW ============ */
+
+async function renderCompanyView() {
+  const app = document.getElementById('app');
+  const allProfiles = await DB.listProfiles();
+  const visible = [];
+  for (const p of allProfiles) {
+    const c = await DB.getConsent(p.id);
+    if (c.scope === 'all' || (c.scope === 'specific' && c.company_ids.includes(App.currentUser.companyId))) {
+      visible.push(p);
+    }
+  }
+
+  app.innerHTML = `
+    ${renderTopbar('企業 / ' + App.currentUser.companyName, 'company')}
+    <div class="main-content">
+      <div class="stats-row">
+        <div class="stat-card"><div class="lbl">閲覧可能なプロフィール</div><div class="val">${visible.length}</div></div>
+      </div>
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="ic">⌕</span>
+          <input type="text" id="search-input" placeholder="氏名・障害種別で検索...">
+        </div>
+      </div>
+      <div class="profile-table-wrap">
+        <table class="profile-table">
+          <thead><tr><th>氏名</th><th>障害種別</th><th>得意なこと（要約）</th><th></th></tr></thead>
+          <tbody id="profile-tbody"></tbody>
+        </table>
+      </div>
+      <div class="note-block">
+        本一覧は、求職者本人の同意に基づき公開されているプロフィールのみを表示しています。プロフィールの閲覧履歴は運営によって記録されます。採否に関するご連絡は運営を通じて行ってください。
+      </div>
+    </div>
+  `;
+  bindLogout();
+
+  function renderRows() {
+    const term = (document.getElementById('search-input').value || '').toLowerCase();
+    const filtered = visible.filter(p => !term || p.name.toLowerCase().includes(term) || (p.disability_type || '').toLowerCase().includes(term));
+    const tbody = document.getElementById('profile-tbody');
+    if (filtered.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="4"><div class="empty-state">現在、閲覧可能なプロフィールはありません</div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = filtered.map(p => `
+      <tr>
+        <td>
+          <div class="avatar-cell">
+            <div class="avatar-circ">${p.photo ? `<img src="${p.photo}">` : initials(p.name)}</div>
+            <span>${esc(p.name)}</span>
+          </div>
+        </td>
+        <td>${esc(p.disability_type) || '—'}</td>
+        <td>${esc((p.strength || '').slice(0, 30))}${(p.strength || '').length > 30 ? '…' : ''}</td>
+        <td><div class="row-actions"><button data-id="${p.id}">プロフィールを見る</button></div></td>
+      </tr>
+    `).join('');
+    tbody.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => openDetailModal(btn.dataset.id, 'company'));
+    });
+  }
+
+  renderRows();
+  document.getElementById('search-input').addEventListener('input', renderRows);
+}
+
+/* ============ DETAIL CARD (shared HTML builder) ============ */
+
+function renderDetailCardHTML(p) {
+  return `
+    <div class="detail-card">
+      <div class="detail-head">
+        <div class="detail-photo">${p.photo ? `<img src="${p.photo}">` : '写真'}</div>
+        <div>
+          <div class="detail-name">${esc(p.name)}</div>
+          <div class="detail-meta">${esc(p.name_kana) || ''}${p.disability_type ? '　/　' + esc(p.disability_type) : ''}${p.disability_grade ? '　' + esc(p.disability_grade) : ''}</div>
+        </div>
+      </div>
+      <div class="detail-care">
+        <div class="lbl">配慮してほしいこと</div>
+        ${esc(p.care) || '（未入力）'}
+      </div>
+      <div class="detail-grid">
+        <div style="grid-column:1/-1;">
+          <div class="k">特性の説明</div>
+          <div class="v">${esc(p.trait) || '—'}</div>
+        </div>
+        <div>
+          <div class="k">得意なこと・強み</div>
+          <div class="v">${esc(p.strength) || '—'}</div>
+        </div>
+        <div>
+          <div class="k">苦手なこと・困りごと</div>
+          <div class="v">${esc(p.weakness) || '—'}</div>
+        </div>
+        <div style="grid-column:1/-1;">
+          <div class="k">職歴・経験</div>
+          <div class="v">${esc(p.history) || '—'}</div>
+        </div>
+        <div>
+          <div class="k">連絡先</div>
+          <div class="v">${esc(p.contact) || '—'}</div>
+        </div>
+        <div>
+          <div class="k">支援機関・担当者</div>
+          <div class="v">${esc(p.support_org) || '—'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function openDetailModal(id, viewerRole) {
+  const p = await DB.getProfile(id);
+  if (!p) return;
+
+  if (viewerRole === 'company') {
+    await DB.addAudit(id, App.currentUser, 'view', `${App.currentUser.companyName} が閲覧`);
+  }
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>プロフィール詳細</h2>
+        <button class="x-btn" id="close-detail">×</button>
+      </div>
+      <div class="modal-body">
+        ${renderDetailCardHTML(p)}
+        ${viewerRole === 'admin' ? `
+          <div class="section-label">変更履歴</div>
+          <div class="audit-list" id="audit-list-inline"></div>
+        ` : ''}
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="close-detail-2">閉じる</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+  const close = () => backdrop.remove();
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  document.getElementById('close-detail').addEventListener('click', close);
+  document.getElementById('close-detail-2').addEventListener('click', close);
+
+  if (viewerRole === 'admin') {
+    const logs = await DB.listAudit(id);
+    const listEl = document.getElementById('audit-list-inline');
+    listEl.innerHTML = logs.length === 0 ? '<p style="color:#9c9484;font-size:12px;">記録はまだありません</p>' : logs.map(l => `
+      <div class="audit-item">
+        <span><span class="actor">${esc(l.actor_name)}</span>（${roleLabel(l.actor_role)}） — ${esc(l.detail)}</span>
+        <span class="when">${fmtDate(l.created_at)}</span>
+      </div>
+    `).join('');
+  }
+}
+
+function roleLabel(role) {
+  return { admin: '運営', seeker: '求職者', company: '企業', system: 'システム' }[role] || role;
+}
+
+async function openAllAuditModal() {
+  const logs = await DB.listAllAudit();
+  const profiles = await DB.listProfiles();
+  const nameById = {};
+  profiles.forEach(p => nameById[p.id] = p.name);
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-head"><h2>全体の変更・閲覧履歴</h2><button class="x-btn" id="close-audit">×</button></div>
+      <div class="modal-body">
+        <div class="audit-list">
+          ${logs.length === 0 ? '<p style="color:#9c9484;font-size:12px;">記録はまだありません</p>' : logs.map(l => `
+            <div class="audit-item">
+              <span><span class="actor">${esc(l.actor_name)}</span>（${roleLabel(l.actor_role)}） — ${esc(nameById[l.profile_id] || '（削除済み）')} のプロフィールを${esc(l.detail)}</span>
+              <span class="when">${fmtDate(l.created_at)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="modal-foot"><button class="btn" id="close-audit-2">閉じる</button></div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+  const close = () => backdrop.remove();
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  document.getElementById('close-audit').addEventListener('click', close);
+  document.getElementById('close-audit-2').addEventListener('click', close);
+}
+
+/* ============ EDIT MODAL (create/update profile) ============ */
+
+async function openEditModal(id, viewerRole) {
+  const existing = id ? await DB.getProfile(id) : null;
+  App.editingPhotoData = existing ? existing.photo : null;
+
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>${existing ? 'プロフィール編集' : '新規プロフィール作成'}</h2>
+        <button class="x-btn" id="close-edit">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-label">基本情報</div>
+        <div class="field"><label>氏名 <span class="req">*必須</span></label><input type="text" id="ef-name" value="${esc(existing?.name || '')}"></div>
+        <div class="field"><label>ふりがな</label><input type="text" id="ef-kana" value="${esc(existing?.name_kana || '')}"></div>
+        <div class="row2">
+          <div class="field"><label>障害種別</label>
+            <select id="ef-type">
+              <option value="">選択してください</option>
+              ${['身体障害', '知的障害', '精神障害', '発達障害', '難病', 'その他'].map(t => `<option ${existing?.disability_type === t ? 'selected' : ''}>${t}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label>手帳等級</label><input type="text" id="ef-grade" value="${esc(existing?.disability_grade || '')}"></div>
+        </div>
+        <div class="field"><label>障害の特性・状態の説明</label><textarea id="ef-trait">${esc(existing?.trait || '')}</textarea></div>
+
+        <div class="section-label">配慮事項（最重要）</div>
+        <div class="field"><label>配慮してほしいこと</label><textarea id="ef-care" style="min-height:80px;">${esc(existing?.care || '')}</textarea></div>
+
+        <div class="section-label">強み・課題</div>
+        <div class="field"><label>得意なこと・強み</label><textarea id="ef-strength">${esc(existing?.strength || '')}</textarea></div>
+        <div class="field"><label>苦手なこと・困りごと</label><textarea id="ef-weak">${esc(existing?.weakness || '')}</textarea></div>
+
+        <div class="section-label">職歴・経験</div>
+        <div class="field"><label>職歴・経験（改行で区切り）</label><textarea id="ef-history" style="min-height:70px;">${esc(existing?.history || '')}</textarea></div>
+
+        <div class="section-label">連絡先</div>
+        <div class="row2">
+          <div class="field"><label>連絡先</label><input type="text" id="ef-contact" value="${esc(existing?.contact || '')}"></div>
+          <div class="field"><label>支援機関・担当者</label><input type="text" id="ef-support" value="${esc(existing?.support_org || '')}"></div>
+        </div>
+
+        <div class="section-label">顔写真</div>
+        <div class="field">
+          <label class="photo-drop" id="photo-drop-label" style="display:block;border:1.5px dashed #b9ac86;border-radius:3px;padding:12px;text-align:center;cursor:pointer;font-size:11px;color:var(--ink-soft);">
+            ${App.editingPhotoData ? `<img src="${App.editingPhotoData}" style="max-height:50px;border-radius:2px;">` : 'クリックして画像を選択（任意）'}
+            <input type="file" id="ef-photo" accept="image/*" style="display:none;">
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" id="cancel-edit">キャンセル</button>
+        <button class="btn primary" id="save-edit">保存する</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(backdrop);
+
+  const close = () => backdrop.remove();
+  document.getElementById('close-edit').addEventListener('click', close);
+  document.getElementById('cancel-edit').addEventListener('click', close);
+
+  document.getElementById('ef-photo').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      App.editingPhotoData = ev.target.result;
+      document.getElementById('photo-drop-label').innerHTML = `<img src="${App.editingPhotoData}" style="max-height:50px;border-radius:2px;"><input type="file" id="ef-photo" accept="image/*" style="display:none;">`;
+      document.getElementById('ef-photo').addEventListener('change', arguments.callee);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('save-edit').addEventListener('click', async () => {
+    const name = document.getElementById('ef-name').value.trim();
+    if (!name) {
+      alert('氏名は必須です。');
+      return;
+    }
+    const profile = {
+      id: existing ? existing.id : null,
+      name,
+      name_kana: document.getElementById('ef-kana').value.trim(),
+      disability_type: document.getElementById('ef-type').value,
+      disability_grade: document.getElementById('ef-grade').value.trim(),
+      trait: document.getElementById('ef-trait').value.trim(),
+      care: document.getElementById('ef-care').value.trim(),
+      strength: document.getElementById('ef-strength').value.trim(),
+      weakness: document.getElementById('ef-weak').value.trim(),
+      history: document.getElementById('ef-history').value.trim(),
+      contact: document.getElementById('ef-contact').value.trim(),
+      support_org: document.getElementById('ef-support').value.trim(),
+      photo: App.editingPhotoData || '',
+    };
+    const saved = await DB.upsertProfile(profile, App.currentUser);
+    close();
+
+    if (viewerRole === 'seeker') {
+      App.currentUser.profileId = saved.id;
+      App.currentUser.name = saved.name;
+      App.currentUser.id = 'seeker_' + saved.id;
+      renderSeekerView();
+    } else {
+      renderAdminView();
+    }
+  });
+}
+
+boot();
+
+</script>
+</body>
+</html>
